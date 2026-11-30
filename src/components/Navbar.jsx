@@ -17,7 +17,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/auth.js";
 import Logo from "./Logo.jsx";
 
-function SearchBar({ query, setQuery, onSubmit }) {
+function SearchBar({ query, setQuery, onSubmit, autoFocus = false }) {
   return (
     <form
       onSubmit={onSubmit}
@@ -28,6 +28,7 @@ function SearchBar({ query, setQuery, onSubmit }) {
 
       <input
         type="text"
+        autoFocus={autoFocus}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search products..."
@@ -52,6 +53,7 @@ export default function Navbar() {
 
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState(searchParams.get("search") || "");
 
   const accountRef = useRef(null);
@@ -126,6 +128,7 @@ export default function Navbar() {
     const q = query.trim();
     navigate(q ? `/?search=${encodeURIComponent(q)}` : "/");
     closeMenu();
+    setSearchOpen(false);
   };
 
   const handleLogout = async () => {
@@ -177,6 +180,16 @@ export default function Navbar() {
 
             <div className="ml-auto flex items-center gap-2 md:gap-3 md:justify-self-end">
               <div className="ml-auto flex items-center gap-2 md:gap-3 md:justify-self-end"></div>
+
+              <button
+                type="button"
+                onClick={() => setSearchOpen((v) => !v)}
+                aria-label="Search"
+                className="glass flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:text-accent md:hidden"
+              >
+                {searchOpen ? <X size={18} /> : <Search size={18} />}
+              </button>
+
               {user && (
                 <NavLink
                   to="/cart"
@@ -304,6 +317,18 @@ export default function Navbar() {
               </button>
             </div>
           </div>
+
+          {searchOpen && (
+            <div className="pb-3 md:hidden">
+              <SearchBar
+                query={query}
+                setQuery={setQuery}
+                onSubmit={handleSearch}
+                autoFocus
+              />
+            </div>
+          )}
+          
         </nav>
       </div>
 

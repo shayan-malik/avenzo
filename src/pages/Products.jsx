@@ -154,7 +154,7 @@ export default function Products() {
                 </div>
 
                 {isPending && (
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
                         {Array.from({ length: 12 }).map((_, i) => (
                             <ProductCardSkeleton key={i} />
                         ))}
@@ -172,7 +172,7 @@ export default function Products() {
 
                 {products.length > 0 && (
                     <div
-                        className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${
+                        className={`grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 ${
                             isPlaceholderData ? "opacity-50" : ""
                         }`}
                     >

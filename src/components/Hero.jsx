@@ -59,7 +59,7 @@ export default function Hero() {
   };
 
   if (isPending) {
-    return <div className="skeleton mb-12 h-[26rem] rounded-3xl" />;
+    return <div className="skeleton mb-8 h-56 rounded-3xl sm:h-72 md:mb-12 md:h-[26rem]" />;
   }
 
   const current = slides.length > 0 ? slides[index % slides.length] : null;
