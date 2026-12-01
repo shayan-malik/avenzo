@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Search, ArrowUpDown, Check } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../api/axios";
 import ProductCard from "../components/ProductCard.jsx";
@@ -24,6 +24,7 @@ export default function Products() {
     const [search, setSearch] = useState(urlSearch.trim());
     const [sort, setSort] = useState("newest");
     const [page, setPage] = useState(1);
+    const [sortOpen, setSortOpen] = useState(false);
 
     const [prevCategory, setPrevCategory] = useState(category);
     const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
@@ -79,6 +80,23 @@ export default function Products() {
         return () => clearTimeout(timer);
     }, [searchInput]);
 
+    // sort sheet khula ho to peeche ka page scroll na ho, Escape se band ho
+    useEffect(() => {
+        if (!sortOpen) return;
+
+        document.body.style.overflow = "hidden";
+        const onKey = (e) => {
+            if (e.key === "Escape") setSortOpen(false);
+        };
+
+        document.addEventListener("keydown", onKey);
+
+        return () => {
+            document.body.style.overflow = "";
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [sortOpen]);
+
     const changePage = (newPage) => {
         setPage(newPage);
         document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
@@ -89,7 +107,14 @@ export default function Products() {
         setPage(1);
     };
 
+    const chooseSort = (value) => {
+        setSort(value);
+        setPage(1);
+        setSortOpen(false);
+    };
+
     const showHero = !search && !category && page === 1;
+    const sortLabel = sortOptions.find((o) => o.value === sort)?.label;
 
     const pillClass = (active) =>
         `shrink-0 rounded-full px-5 py-2 text-sm transition ${
@@ -99,18 +124,21 @@ export default function Products() {
         }`;
 
     return (
-        <div className="mx-auto max-w-6xl px-4 py-8">
+        <div className="mx-auto max-w-6xl px-4 py-6 md:py-8">
             {showHero && <Hero />}
 
-            <div id="catalog" className="scroll-mt-24">
-                <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
-                    <h2 className="text-3xl font-extrabold">
+            <div id="catalog" className="scroll-mt-20 md:scroll-mt-24">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 md:mb-6">
+                    <h2 className="text-2xl font-extrabold md:text-3xl">
                         <span className="text-gradient">Products</span>
                     </h2>
-                    {!isPending && <p className="text-sm text-muted">{total} products</p>}
+                    {!isPending && (
+                        <p className="hidden text-sm text-muted md:block">{total} products</p>
+                    )}
                 </div>
 
-                <div className="mb-6 flex flex-wrap gap-3">
+                {/* Desktop: search aur sort */}
+                <div className="mb-6 hidden flex-wrap gap-3 md:flex">
                     <div className="glass flex min-w-60 flex-1 items-center gap-3 rounded-full px-4 focus-within:border-accent/60">
                         <Search size={18} className="text-muted" />
                         <input
@@ -124,10 +152,7 @@ export default function Products() {
 
                     <select
                         value={sort}
-                        onChange={(e) => {
-                            setSort(e.target.value);
-                            setPage(1);
-                        }}
+                        onChange={(e) => chooseSort(e.target.value)}
                         className="glass rounded-full bg-transparent px-5 py-2.5 text-sm outline-none focus:border-accent/60 [&>option]:bg-neutral-900"
                     >
                         {sortOptions.map((option) => (
@@ -138,19 +163,40 @@ export default function Products() {
                     </select>
                 </div>
 
-                <div className="mb-8 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    <button onClick={() => selectCategory("")} className={pillClass(category === "")}>
-                        All
-                    </button>
-                    {categories.map((cat) => (
+                {/* Category pills: mobile par navbar ke neeche chipki rehti hain */}
+                <div className="sticky top-16 z-30 -mx-4 mb-3 bg-[#0a0a0a] px-4 py-2 md:static md:mx-0 md:mb-8 md:bg-transparent md:px-0 md:py-0">
+                    <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         <button
-                            key={cat.id}
-                            onClick={() => selectCategory(String(cat.id))}
-                            className={pillClass(category === String(cat.id))}
+                            onClick={() => selectCategory("")}
+                            className={pillClass(category === "")}
                         >
-                            {cat.name}
+                            All
                         </button>
-                    ))}
+                        {categories.map((cat) => (
+                            <button
+                                key={cat.id}
+                                onClick={() => selectCategory(String(cat.id))}
+                                className={pillClass(category === String(cat.id))}
+                            >
+                                {cat.name}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Mobile: products ki ginti aur sort button */}
+                <div className="mb-4 flex items-center justify-between md:hidden">
+                    <p className="text-sm text-muted">
+                        {isPending ? "Loading..." : `${total} products`}
+                    </p>
+
+                    <button
+                        onClick={() => setSortOpen(true)}
+                        className="glass flex items-center gap-2 rounded-full px-4 py-1.5 text-sm"
+                    >
+                        <ArrowUpDown size={15} className="text-accent" />
+                        {sortLabel}
+                    </button>
                 </div>
 
                 {isPending && (
@@ -183,7 +229,7 @@ export default function Products() {
                 )}
 
                 {totalPages > 1 && (
-                    <div className="mt-12 flex items-center justify-center gap-4">
+                    <div className="mt-10 flex items-center justify-center gap-4 md:mt-12">
                         <button
                             onClick={() => changePage(page - 1)}
                             disabled={page === 1}
@@ -206,6 +252,38 @@ export default function Products() {
                     </div>
                 )}
             </div>
+
+            {/* Mobile sort sheet */}
+            {sortOpen && (
+                <div className="fixed inset-0 z-50 md:hidden">
+                    <button
+                        aria-label="Close sort options"
+                        onClick={() => setSortOpen(false)}
+                        className="absolute inset-0 bg-black/60"
+                    />
+
+                    <div className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-white/10 bg-neutral-950 px-5 pb-8 pt-3">
+                        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
+
+                        <p className="mb-2 text-lg font-bold">Sort by</p>
+
+                        {sortOptions.map((option) => (
+                            <button
+                                key={option.value}
+                                onClick={() => chooseSort(option.value)}
+                                className={`flex w-full items-center justify-between rounded-xl px-3 py-3.5 text-left text-base ${
+                                    sort === option.value
+                                        ? "bg-accent/15 font-semibold text-accent"
+                                        : "text-white/80 hover:bg-white/5"
+                                }`}
+                            >
+                                {option.label}
+                                {sort === option.value && <Check size={18} />}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
